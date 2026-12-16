@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Mani Widget</string>
+    <string name="service_desc">Reads ride requests and taps Accept for Mani Widget.</string>
+</resources>
