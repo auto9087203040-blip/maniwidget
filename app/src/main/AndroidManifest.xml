@@ -31,6 +31,15 @@
         </service>
 
         <service android:name=".FloatService" android:exported="false" />
-
+<service
+    android:name=".RideNotificationListenerService"
+    android:label="Ride Notification Listener"
+    android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+    android:exported="true">
+    <intent-filter>
+        <action android:name="android.service.notification.NotificationListenerService" />
+    </intent-filter>
+</service>
+        
     </application>
 </manifest>
