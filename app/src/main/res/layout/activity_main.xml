@@ -93,5 +93,11 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="3. Show floating button" />
+
+        <Button
+            android:id="@+id/btnLog"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="4. Show log" />
     </LinearLayout>
 </ScrollView>
