@@ -44,19 +44,31 @@
             android:id="@+id/cbRedTaxi"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Red Taxi" />
+            android:text="Red Taxi Driver" />
+
+        <CheckBox
+            android:id="@+id/cbOla"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Ola Partner" />
+
+        <CheckBox
+            android:id="@+id/cbUber"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Uber Driver" />
 
         <CheckBox
             android:id="@+id/cbOther"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Another app (type package name)" />
+            android:text="Other apps (package names, comma separated)" />
 
         <EditText
             android:id="@+id/otherPkg"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="com.example.app" />
+            android:hint="com.example.app,com.example.two" />
 
         <TextView
             android:layout_width="wrap_content"
