@@ -10,8 +10,10 @@ import androidx.appcompat.app.AppCompatActivity
 
 class MainActivity : AppCompatActivity() {
 
-    private val rapidoPkg = "com.rapido.rider"
-    private val redTaxiPkg = "com.redtaxi.driver"
+    private val pkgRapido = "com.rapido.rider"
+    private val pkgRedTaxi = "com.ind.redtaxi.driverapp"
+    private val pkgOla = "com.olacabs.oladriver"
+    private val pkgUber = "com.ubercab.driver"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -20,19 +22,27 @@ class MainActivity : AppCompatActivity() {
         val amount = findViewById<EditText>(R.id.amountInput)
         val cbRapido = findViewById<CheckBox>(R.id.cbRapido)
         val cbRed = findViewById<CheckBox>(R.id.cbRedTaxi)
+        val cbOla = findViewById<CheckBox>(R.id.cbOla)
+        val cbUber = findViewById<CheckBox>(R.id.cbUber)
         val cbOther = findViewById<CheckBox>(R.id.cbOther)
         val otherPkg = findViewById<EditText>(R.id.otherPkg)
         val words = findViewById<EditText>(R.id.wordsInput)
 
         amount.setText(Prefs.getMinAmount(this).toString())
         words.setText(Prefs.getButtonWords(this).joinToString(", "))
+
         val saved = Prefs.getApps(this)
-        cbRapido.isChecked = rapidoPkg in saved
-        cbRed.isChecked = redTaxiPkg in saved
-        val extra = saved.firstOrNull { it != rapidoPkg && it != redTaxiPkg }
-        if (extra != null) {
+        cbRapido.isChecked = pkgRapido in saved
+        cbRed.isChecked = pkgRedTaxi in saved
+        cbOla.isChecked = pkgOla in saved
+        cbUber.isChecked = pkgUber in saved
+
+        // Anything saved that is not one of the four tick boxes goes in the Other box.
+        val known = setOf(pkgRapido, pkgRedTaxi, pkgOla, pkgUber, "com.rapido.passenger")
+        val extras = saved.filter { it !in known }
+        if (extras.isNotEmpty()) {
             cbOther.isChecked = true
-            otherPkg.setText(extra)
+            otherPkg.setText(extras.joinToString(","))
         }
 
         findViewById<Button>(R.id.btnSave).setOnClickListener {
@@ -41,13 +51,19 @@ class MainActivity : AppCompatActivity() {
             Prefs.setButtonWords(this, words.text.toString())
 
             val apps = mutableSetOf<String>()
-            if (cbRapido.isChecked) apps.add(rapidoPkg)
-            if (cbRed.isChecked) apps.add(redTaxiPkg)
-            val o = otherPkg.text.toString().trim()
-            if (cbOther.isChecked && o.isNotEmpty()) apps.add(o)
+            if (cbRapido.isChecked) apps.add(pkgRapido)
+            if (cbRed.isChecked) apps.add(pkgRedTaxi)
+            if (cbOla.isChecked) apps.add(pkgOla)
+            if (cbUber.isChecked) apps.add(pkgUber)
+            if (cbOther.isChecked) {
+                otherPkg.text.toString().split(",")
+                    .map { it.trim() }
+                    .filter { it.isNotEmpty() }
+                    .forEach { apps.add(it) }
+            }
             Prefs.setApps(this, apps)
 
-            Toast.makeText(this, "Saved", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Saved " + apps.size + " apps", Toast.LENGTH_SHORT).show()
         }
 
         findViewById<Button>(R.id.btnAccess).setOnClickListener {
