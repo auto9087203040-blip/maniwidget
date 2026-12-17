@@ -9,6 +9,10 @@ class ClickService : AccessibilityService() {
     companion object {
         val log = ArrayList<String>()
         fun note(s: String) {
+            // Skip a line that repeats one of the last three lines.
+            for (i in 0 until minOf(3, log.size)) {
+                if (log[i] == s) return
+            }
             log.add(0, s)
             while (log.size > 40) log.removeAt(log.size - 1)
         }
@@ -53,19 +57,20 @@ class ClickService : AccessibilityService() {
             return false
         }
 
+        val seen = texts.take(30).joinToString(" | ")
         val amount = findAmount(texts)
         if (amount == null) {
-            note("$pkg: no amount found. Saw: " + texts.take(8).joinToString(" | "))
+            note("$pkg: no amount found. Saw: $seen")
             return false
         }
         if (amount < Prefs.getMinAmount(this)) {
-            note("$pkg: amount $amount is below minimum")
+            note("$pkg: amount $amount below minimum. Saw: $seen")
             return false
         }
 
         val button = findButton(root)
         if (button == null) {
-            note("$pkg: amount $amount ok but no Accept button found")
+            note("$pkg: amount $amount ok but no Accept button found. Saw: $seen")
             return false
         }
         val done = button.performAction(AccessibilityNodeInfo.ACTION_CLICK)
@@ -81,15 +86,15 @@ class ClickService : AccessibilityService() {
         for (i in 0 until node.childCount) collectTexts(node.getChild(i), out)
     }
 
-    // Finds amounts like ₹120, Rs 120 or 120.50 and returns the biggest.
+    // Joins all the text, then finds amounts like ₹120, Rs 120, ₹ 1,250 or 120.50.
+    // Returns the biggest one.
     private fun findAmount(texts: List<String>): Int? {
-        val rx = Regex("(?:₹|Rs\\.?|INR)\\s*([0-9]+(?:\\.[0-9]+)?)")
+        val joined = texts.joinToString(" ")
+        val rx = Regex("(?:₹|Rs\\.?|INR)\\s*([0-9][0-9,]*(?:\\.[0-9]+)?)")
         var best: Int? = null
-        for (t in texts) {
-            for (m in rx.findAll(t)) {
-                val v = m.groupValues[1].toDouble().toInt()
-                if (best == null || v > best) best = v
-            }
+        for (m in rx.findAll(joined)) {
+            val v = m.groupValues[1].replace(",", "").toDouble().toInt()
+            if (best == null || v > best) best = v
         }
         return best
     }
