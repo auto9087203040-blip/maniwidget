@@ -5,12 +5,12 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.widget.*
+import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 
 class MainActivity : AppCompatActivity() {
 
-    // Replace these with the real package names from your phone (section 9).
-    private val rapidoPkg = "com.rapido.captain"
+    private val rapidoPkg = "com.rapido.rider"
     private val redTaxiPkg = "com.redtaxi.driver"
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -24,7 +24,6 @@ class MainActivity : AppCompatActivity() {
         val otherPkg = findViewById<EditText>(R.id.otherPkg)
         val words = findViewById<EditText>(R.id.wordsInput)
 
-        // Show saved values.
         amount.setText(Prefs.getMinAmount(this).toString())
         words.setText(Prefs.getButtonWords(this).joinToString(", "))
         val saved = Prefs.getApps(this)
@@ -69,6 +68,17 @@ class MainActivity : AppCompatActivity() {
             } else {
                 startService(Intent(this, FloatService::class.java))
             }
+        }
+
+        findViewById<Button>(R.id.btnLog).setOnClickListener {
+            val text = if (ClickService.log.isEmpty())
+                "Nothing yet. Open a ride app, wait for a request, then come back."
+            else ClickService.log.joinToString("\n\n")
+            AlertDialog.Builder(this)
+                .setTitle("Service log")
+                .setMessage(text)
+                .setPositiveButton("Close", null)
+                .show()
         }
     }
 }
