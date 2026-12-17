@@ -52,7 +52,6 @@ class ClickService : AccessibilityService() {
 
     private fun handle(root: AccessibilityNodeInfo, apps: Set<String>, now: Long): Boolean {
         val pkg = root.packageName?.toString() ?: return false
-        if (pkg !in apps) return false
 
         // முதற்கண் Accept பட்டன் உள்ளதா என்று பார்த்தால் மட்டுமே தொடரவும்
         val button = findButton(root) ?: return false
