@@ -1,6 +1,11 @@
 package com.mani.maniwidget
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.GestureDescription
+import android.graphics.Path
+import android.graphics.Rect
+import android.os.Handler
+import android.os.Looper
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 
@@ -19,6 +24,8 @@ class ClickService : AccessibilityService() {
     }
 
     private var lastTap = 0L
+    private var isPendingTap = false
+    private val handler = Handler(Looper.getMainLooper())
 
     override fun onServiceConnected() {
         super.onServiceConnected()
@@ -26,7 +33,7 @@ class ClickService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (!Prefs.isOn(this)) return
+        if (!Prefs.isOn(this) || isPendingTap) return
 
         val now = System.currentTimeMillis()
         if (now - lastTap < 1500) return
@@ -50,6 +57,10 @@ class ClickService : AccessibilityService() {
         val pkg = root.packageName?.toString() ?: return false
         if (pkg !in apps) return false
 
+        // 1. முதலில் Accept பட்டன் இருக்கிறதா என்று மட்டும் சரிபார்க்கவும்.
+        // இதனால் RedTaxi போன்றவற்றில் Home Screen-இன் Today's Earnings தவறாகப் படிக்கப்படாது.
+        val button = findButton(root) ?: return false
+
         val texts = ArrayList<String>()
         collectTexts(root, texts)
         if (texts.isEmpty()) {
@@ -68,15 +79,71 @@ class ClickService : AccessibilityService() {
             return false
         }
 
-        val button = findButton(root)
-        if (button == null) {
-            note("$pkg: amount $amount ok but no Accept button found. Saw: $seen")
+        // 2. பட்டனின் திரை இடத்தை (X, Y) எடுத்துக்கொள்ளவும்
+        val rect = Rect()
+        button.getBoundsInScreen(rect)
+        if (rect.isEmpty) {
+            note("$pkg: amount $amount, button bounds empty")
             return false
         }
-        val done = button.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-        note("$pkg: amount $amount, tapped Accept, result $done")
-        if (done) lastTap = now
-        return done
+
+        isPendingTap = true
+        val cx = rect.exactCenterX()
+        val cy = rect.exactCenterY()
+
+        // 3. 300ms காத்திருந்து dispatchGesture மூலம் கிளிக் செய்யவும் (Ola overlay-க்கு)
+        handler.postDelayed({
+            tapWithGesture(cx, cy, pkg, amount, button, retry = true)
+        }, 300)
+
+        return true
+    }
+
+    private fun tapWithGesture(
+        x: Float,
+        y: Float,
+        pkg: String,
+        amount: Int,
+        fallbackButton: AccessibilityNodeInfo,
+        retry: Boolean
+    ) {
+        val path = Path().apply { moveTo(x, y) }
+        val stroke = GestureDescription.StrokeDescription(path, 0, 80)
+        val gesture = GestureDescription.Builder().addStroke(stroke).build()
+
+        val dispatched = dispatchGesture(gesture, object : GestureResultCallback() {
+            override fun onCompleted(gestureDescription: GestureDescription?) {
+                lastTap = System.currentTimeMillis()
+                isPendingTap = false
+                note("$pkg: amount $amount, gesture tap completed")
+            }
+
+            override fun onCancelled(gestureDescription: GestureDescription?) {
+                if (retry) {
+                    // தோல்வியடைந்தால் ஒருமுறை ACTION_CLICK அல்லது gesture retry செய்யவும்
+                    val clicked = fallbackButton.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                    if (clicked) {
+                        lastTap = System.currentTimeMillis()
+                        isPendingTap = false
+                        note("$pkg: amount $amount, gesture cancelled, fallback click true")
+                    } else {
+                        handler.postDelayed({
+                            tapWithGesture(x, y, pkg, amount, fallbackButton, retry = false)
+                        }, 200)
+                    }
+                } else {
+                    isPendingTap = false
+                    note("$pkg: amount $amount, gesture tap cancelled")
+                }
+            }
+        }, null)
+
+        if (!dispatched) {
+            val clicked = fallbackButton.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            if (clicked) lastTap = System.currentTimeMillis()
+            isPendingTap = false
+            note("$pkg: amount $amount, gesture dispatch false, fallback click $clicked")
+        }
     }
 
     private fun collectTexts(node: AccessibilityNodeInfo?, out: MutableList<String>) {
@@ -106,6 +173,8 @@ class ClickService : AccessibilityService() {
                 var cur: AccessibilityNodeInfo? = n
                 while (cur != null && !cur.isClickable) cur = cur.parent
                 if (cur != null) return cur
+                // சில Overlay ஆப்களில் isClickable=false ஆக இருக்கலாம், அதனால் original node-ஐயே return செய்யவும்
+                return n
             }
         }
         return null
