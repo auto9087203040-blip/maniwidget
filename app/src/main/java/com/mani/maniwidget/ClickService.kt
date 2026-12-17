@@ -1,4 +1,4 @@
-
+package com.mani.maniwidget
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.graphics.Path
