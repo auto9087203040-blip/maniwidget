@@ -147,6 +147,8 @@ class ClickService : AccessibilityService() {
         for (i in 0 until node.childCount) collectTexts(node.getChild(i), out)
     }
 
+    // Joins all the text, then finds amounts like ₹120, Rs 120, ₹ 1,250 or 120.50.
+    // Returns the biggest one.
     private fun findAmount(texts: List<String>): Int? {
         val joined = texts.joinToString(" ")
         val rx = Regex("(?:₹|Rs\\.?|INR)\\s*([0-9][0-9,]*(?:\\.[0-9]+)?)")
