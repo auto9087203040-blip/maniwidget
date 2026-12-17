@@ -1,4 +1,3 @@
-package com.mani.maniwidget
 
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
@@ -14,7 +13,6 @@ class ClickService : AccessibilityService() {
     companion object {
         val log = ArrayList<String>()
         fun note(s: String) {
-            // Skip a line that repeats one of the last three lines.
             for (i in 0 until minOf(3, log.size)) {
                 if (log[i] == s) return
             }
@@ -40,7 +38,6 @@ class ClickService : AccessibilityService() {
 
         val apps = Prefs.getApps(this)
 
-        // Look at every window on screen, not only the active one.
         val list = windows
         if (list.isNullOrEmpty()) {
             val r = rootInActiveWindow
@@ -57,8 +54,7 @@ class ClickService : AccessibilityService() {
         val pkg = root.packageName?.toString() ?: return false
         if (pkg !in apps) return false
 
-        // 1. முதலில் Accept பட்டன் இருக்கிறதா என்று மட்டும் சரிபார்க்கவும்.
-        // இதனால் RedTaxi போன்றவற்றில் Home Screen-இன் Today's Earnings தவறாகப் படிக்கப்படாது.
+        // முதற்கண் Accept பட்டன் உள்ளதா என்று பார்த்தால் மட்டுமே தொடரவும்
         val button = findButton(root) ?: return false
 
         val texts = ArrayList<String>()
@@ -79,7 +75,6 @@ class ClickService : AccessibilityService() {
             return false
         }
 
-        // 2. பட்டனின் திரை இடத்தை (X, Y) எடுத்துக்கொள்ளவும்
         val rect = Rect()
         button.getBoundsInScreen(rect)
         if (rect.isEmpty) {
@@ -91,7 +86,7 @@ class ClickService : AccessibilityService() {
         val cx = rect.exactCenterX()
         val cy = rect.exactCenterY()
 
-        // 3. 300ms காத்திருந்து dispatchGesture மூலம் கிளிக் செய்யவும் (Ola overlay-க்கு)
+        // 300ms காத்திருந்து Ola மற்றும் பிற Overlay-க்களுக்கு Gesture கிளிக் செய்யவும்
         handler.postDelayed({
             tapWithGesture(cx, cy, pkg, amount, button, retry = true)
         }, 300)
@@ -108,19 +103,18 @@ class ClickService : AccessibilityService() {
         retry: Boolean
     ) {
         val path = Path().apply { moveTo(x, y) }
-        val stroke = GestureDescription.StrokeDescription(path, 0, 80)
+        val stroke = GestureDescription.StrokeDescription(path, 0, 120)
         val gesture = GestureDescription.Builder().addStroke(stroke).build()
 
         val dispatched = dispatchGesture(gesture, object : GestureResultCallback() {
             override fun onCompleted(gestureDescription: GestureDescription?) {
                 lastTap = System.currentTimeMillis()
                 isPendingTap = false
-                note("$pkg: amount $amount, gesture tap completed")
+                note("$pkg: amount $amount, tap OK at (${x.toInt()}, ${y.toInt()})")
             }
 
             override fun onCancelled(gestureDescription: GestureDescription?) {
                 if (retry) {
-                    // தோல்வியடைந்தால் ஒருமுறை ACTION_CLICK அல்லது gesture retry செய்யவும்
                     val clicked = fallbackButton.performAction(AccessibilityNodeInfo.ACTION_CLICK)
                     if (clicked) {
                         lastTap = System.currentTimeMillis()
@@ -153,8 +147,6 @@ class ClickService : AccessibilityService() {
         for (i in 0 until node.childCount) collectTexts(node.getChild(i), out)
     }
 
-    // Joins all the text, then finds amounts like ₹120, Rs 120, ₹ 1,250 or 120.50.
-    // Returns the biggest one.
     private fun findAmount(texts: List<String>): Int? {
         val joined = texts.joinToString(" ")
         val rx = Regex("(?:₹|Rs\\.?|INR)\\s*([0-9][0-9,]*(?:\\.[0-9]+)?)")
@@ -173,7 +165,6 @@ class ClickService : AccessibilityService() {
                 var cur: AccessibilityNodeInfo? = n
                 while (cur != null && !cur.isClickable) cur = cur.parent
                 if (cur != null) return cur
-                // சில Overlay ஆப்களில் isClickable=false ஆக இருக்கலாம், அதனால் original node-ஐயே return செய்யவும்
                 return n
             }
         }
