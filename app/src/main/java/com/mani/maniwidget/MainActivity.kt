@@ -1,100 +1,129 @@
 package com.mani.maniwidget
 
+import android.app.AlertDialog
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
-import android.widget.*
-import androidx.appcompat.app.AlertDialog
+import android.widget.Button
+import android.widget.EditText
+import android.widget.Switch
+import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
-
-    private val pkgRapido = "com.rapido.rider"
-    private val pkgRedTaxi = "com.ind.redtaxi.driverapp"
-    private val pkgOla = "com.olacabs.oladriver"
-    private val pkgUber = "com.ubercab.driver"
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
 
-        val amount = findViewById<EditText>(R.id.amountInput)
-        val cbRapido = findViewById<CheckBox>(R.id.cbRapido)
-        val cbRed = findViewById<CheckBox>(R.id.cbRedTaxi)
-        val cbOla = findViewById<CheckBox>(R.id.cbOla)
-        val cbUber = findViewById<CheckBox>(R.id.cbUber)
-        val cbOther = findViewById<CheckBox>(R.id.cbOther)
-        val otherPkg = findViewById<EditText>(R.id.otherPkg)
-        val words = findViewById<EditText>(R.id.wordsInput)
+        val prefs = Prefs(this)
 
-        amount.setText(Prefs.getMinAmount(this).toString())
-        words.setText(Prefs.getButtonWords(this).joinToString(", "))
+        val tvDateTime = findViewById<TextView>(R.id.tvDateTime)
+        val sdf = SimpleDateFormat("dd-MMM-yyyy  hh:mm a", Locale.getDefault())
+        tvDateTime.text = sdf.format(Date())
 
-        val saved = Prefs.getApps(this)
-        cbRapido.isChecked = pkgRapido in saved
-        cbRed.isChecked = pkgRedTaxi in saved
-        cbOla.isChecked = pkgOla in saved
-        cbUber.isChecked = pkgUber in saved
+        val switchAutoAccept = findViewById<Switch>(R.id.switchAutoAccept)
+        val tvActiveLabel = findViewById<TextView>(R.id.tvActiveLabel)
+        val etMinFare = findViewById<EditText>(R.id.etMinFare)
+        val etMaxFare = findViewById<EditText>(R.id.etMaxFare)
+        val switchDistance = findViewById<Switch>(R.id.switchDistance)
+        val etMaxPickup = findViewById<EditText>(R.id.etMaxPickup)
+        val etMaxDrop = findViewById<EditText>(R.id.etMaxDrop)
+        val switchNightMode = findViewById<Switch>(R.id.switchNightMode)
+        val btnSave = findViewById<Button>(R.id.btnSave)
 
-        // Anything saved that is not one of the four tick boxes goes in the Other box.
-        val known = setOf(pkgRapido, pkgRedTaxi, pkgOla, pkgUber, "com.rapido.passenger")
-        val extras = saved.filter { it !in known }
-        if (extras.isNotEmpty()) {
-            cbOther.isChecked = true
-            otherPkg.setText(extras.joinToString(","))
+        // சேமித்த மதிப்புகளைத் திரையில் காட்டுதல்
+        val isAutoOn = Prefs.isOn(this)
+        switchAutoAccept.isChecked = isAutoOn
+        updateActiveLabel(tvActiveLabel, isAutoOn)
+
+        etMinFare.setText(prefs.minFare.toString())
+        etMaxFare.setText(prefs.maxFare.toString())
+        switchDistance.isChecked = prefs.isDistanceFilterOn
+        etMaxPickup.setText(prefs.maxPickupKm.toString())
+        etMaxDrop.setText(prefs.maxDropKm.toString())
+        switchNightMode.isChecked = prefs.isNightModeOn
+
+        // Auto Accept Switch
+        switchAutoAccept.setOnCheckedChangeListener { _, isChecked ->
+            Prefs.setOn(this, isChecked)
+            updateActiveLabel(tvActiveLabel, isChecked)
         }
 
-        findViewById<Button>(R.id.btnSave).setOnClickListener {
-            val v = amount.text.toString().toIntOrNull() ?: 0
-            Prefs.setMinAmount(this, v)
-            Prefs.setButtonWords(this, words.text.toString())
-
-            val apps = mutableSetOf<String>()
-            if (cbRapido.isChecked) apps.add(pkgRapido)
-            if (cbRed.isChecked) apps.add(pkgRedTaxi)
-            if (cbOla.isChecked) apps.add(pkgOla)
-            if (cbUber.isChecked) apps.add(pkgUber)
-            if (cbOther.isChecked) {
-                otherPkg.text.toString().split(",")
-                    .map { it.trim() }
-                    .filter { it.isNotEmpty() }
-                    .forEach { apps.add(it) }
-            }
-            Prefs.setApps(this, apps)
-
-            Toast.makeText(this, "Saved " + apps.size + " apps", Toast.LENGTH_SHORT).show()
+        // Night Mode Switch
+        switchNightMode.setOnCheckedChangeListener { _, isChecked ->
+            prefs.isNightModeOn = isChecked
         }
 
-        findViewById<Button>(R.id.btnAccess).setOnClickListener {
+        // Save Filters
+        btnSave.setOnClickListener {
+            val minF = etMinFare.text.toString().toIntOrNull() ?: 150
+            val maxF = etMaxFare.text.toString().toIntOrNull() ?: 1000
+            val maxP = etMaxPickup.text.toString().toFloatOrNull() ?: 1.0f
+            val maxD = etMaxDrop.text.toString().toFloatOrNull() ?: 50.0f
+
+            prefs.minFare = minF
+            prefs.maxFare = maxF
+            prefs.isDistanceFilterOn = switchDistance.isChecked
+            prefs.maxPickupKm = maxP
+            prefs.maxDropKm = maxD
+            Prefs.setMinAmount(this, minF)
+
+            Toast.makeText(this, "Filters Saved!", Toast.LENGTH_SHORT).show()
+        }
+
+        // Setup Buttons
+        findViewById<Button>(R.id.btnAccessibility).setOnClickListener {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }
 
-        findViewById<Button>(R.id.btnOverlay).setOnClickListener {
-            val i = Intent(
-                Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                Uri.parse("package:$packageName")
-            )
-            startActivity(i)
-        }
-
-        findViewById<Button>(R.id.btnStartFloat).setOnClickListener {
+        findViewById<Button>(R.id.btnFloatPerm).setOnClickListener {
             if (!Settings.canDrawOverlays(this)) {
-                Toast.makeText(this, "Allow floating button first", Toast.LENGTH_LONG).show()
+                val intent = Intent(
+                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                    Uri.parse("package:$packageName")
+                )
+                startActivity(intent)
             } else {
-                startService(Intent(this, FloatService::class.java))
+                Toast.makeText(this, "Floating permission already granted", Toast.LENGTH_SHORT).show()
             }
         }
 
-        findViewById<Button>(R.id.btnLog).setOnClickListener {
-            val text = if (ClickService.log.isEmpty())
-                "Nothing yet. Open a ride app, wait for a request, then come back."
-            else ClickService.log.joinToString("\n\n")
+        findViewById<Button>(R.id.btnShowFloat).setOnClickListener {
+            if (Settings.canDrawOverlays(this)) {
+                startService(Intent(this, FloatService::class.java))
+            } else {
+                Toast.makeText(this, "Please allow floating button first", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        findViewById<Button>(R.id.btnShowLog).setOnClickListener {
+            val msg = if (ClickService.log.isEmpty()) {
+                "No logs yet."
+            } else {
+                ClickService.log.joinToString("\n\n")
+            }
             AlertDialog.Builder(this)
                 .setTitle("Service log")
-                .setMessage(text)
-                .setPositiveButton("Close", null)
+                .setMessage(msg)
+                .setPositiveButton("CLOSE", null)
                 .show()
+        }
+    }
+
+    private fun updateActiveLabel(tv: TextView, isActive: Boolean) {
+        if (isActive) {
+            tv.text = "● Active "
+            tv.setTextColor(Color.parseColor("#16A34A"))
+        } else {
+            tv.text = "● Inactive "
+            tv.setTextColor(Color.parseColor("#DC2626"))
         }
     }
 }
