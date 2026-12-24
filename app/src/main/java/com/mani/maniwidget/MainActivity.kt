@@ -104,14 +104,27 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        // Ride Logs - Today's summary மற்றும் முழு விவரம்
         findViewById<Button>(R.id.btnShowLog).setOnClickListener {
-            val msg = if (ClickService.log.isEmpty()) {
-                "No logs yet."
+            val (totalRides, totalEarned) = RideLog.getTodaySummary(this)
+            val rides = RideLog.getTodayRides(this)
+
+            val msg = if (rides.isEmpty()) {
+                "Today's summary\nTotal rides: 0 | Total earned: ₹0\n\nNo rides accepted today."
             } else {
-                ClickService.log.joinToString("\n\n")
+                val header = "Today's summary\nTotal rides: $totalRides   |   Total earned: ₹$totalEarned\n\n"
+                val body = rides.joinToString("\n\n--------------------\n\n") { r ->
+                    "${r.date}   ${r.time}\n" +
+                    "Source: ${r.source}\n" +
+                    "Fare: ₹${r.fare}\n" +
+                    "Pickup: ${r.pickupKm}\n${r.pickupAddress}\n" +
+                    "Drop: ${r.dropKm}\n${r.dropAddress}"
+                }
+                header + body
             }
+
             AlertDialog.Builder(this)
-                .setTitle("Service log")
+                .setTitle("Ride Logs")
                 .setMessage(msg)
                 .setPositiveButton("CLOSE", null)
                 .show()
