@@ -57,6 +57,10 @@ class Prefs(context: Context) {
         get() = prefs.getBoolean("no_go_area_on", false)
         set(value) = prefs.edit().putBoolean("no_go_area_on", value).apply()
 
+    var maxAcceptDelayMs: Int
+        get() = prefs.getInt("max_accept_delay_ms", 100)
+        set(value) = prefs.edit().putInt("max_accept_delay_ms", value).apply()
+
     // Target Apps settings
     fun isAppEnabled(appName: String): Boolean {
         return prefs.getBoolean("app_enabled_$appName", true)
