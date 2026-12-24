@@ -171,7 +171,6 @@ class MainActivity : AppCompatActivity() {
                 ).apply { setMargins(0, 0, 0, 22) }
             }
 
-            // Header Row: App Name + Main ON/OFF Switch
             val headerRow = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
@@ -191,22 +190,18 @@ class MainActivity : AppCompatActivity() {
             })
             card.addView(headerRow)
 
-            // Extra Option: Priority Toggle
             if (app.hasPriority) {
                 card.addView(makeOptionSwitchRow("Priority rides", app.name, "priority"))
             }
 
-            // Extra Option: Parcel Toggle
             if (app.hasParcel) {
                 card.addView(makeOptionSwitchRow("Accept Parcel", app.name, "parcel"))
             }
 
-            // Extra Option: Override Home Filters
             if (app.hasOverrideHome) {
                 card.addView(makeOptionSwitchRow("Override Home filters", app.name, "override_home"))
             }
 
-            // Extra Option: Additional Fare (₹)
             if (app.hasExtraFare) {
                 val fareRow = LinearLayout(this).apply {
                     orientation = LinearLayout.HORIZONTAL
