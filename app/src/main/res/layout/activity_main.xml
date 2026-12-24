@@ -212,7 +212,7 @@
                             android:layout_weight="1"
                             android:orientation="vertical"
                             android:layout_marginStart="6dp">
-                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Max Drop (km)" android:textSize="12sp" android:textColor="#4B5563" />
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Min Drop (km)" android:textSize="12sp" android:textColor="#4B5563" />
                             <EditText android:id="@+id/etMaxDrop" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="numberDecimal" />
                         </LinearLayout>
                     </LinearLayout>
