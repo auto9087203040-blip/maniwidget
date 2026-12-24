@@ -30,6 +30,7 @@ class MainActivity : AppCompatActivity() {
 
         val switchAutoAccept = findViewById<Switch>(R.id.switchAutoAccept)
         val tvActiveLabel = findViewById<TextView>(R.id.tvActiveLabel)
+        val tvStatus = findViewById<TextView>(R.id.tvStatus)
         val etMinFare = findViewById<EditText>(R.id.etMinFare)
         val etMaxFare = findViewById<EditText>(R.id.etMaxFare)
         val switchDistance = findViewById<Switch>(R.id.switchDistance)
@@ -38,7 +39,7 @@ class MainActivity : AppCompatActivity() {
         val switchNightMode = findViewById<Switch>(R.id.switchNightMode)
         val btnSave = findViewById<Button>(R.id.btnSave)
 
-        // சேமித்த மதிப்புகளைத் திரையில் காட்டுதல்
+        // சேமித்த மதிப்புகளை திரையில் காட்டுதல்
         val isAutoOn = Prefs.isOn(this)
         switchAutoAccept.isChecked = isAutoOn
         updateActiveLabel(tvActiveLabel, isAutoOn)
@@ -114,6 +115,11 @@ class MainActivity : AppCompatActivity() {
                 .setMessage(msg)
                 .setPositiveButton("CLOSE", null)
                 .show()
+        }
+
+        // Setup Wizard-ஐத் திறக்க
+        tvStatus.setOnClickListener {
+            startActivity(Intent(this, SetupActivity::class.java))
         }
     }
 
