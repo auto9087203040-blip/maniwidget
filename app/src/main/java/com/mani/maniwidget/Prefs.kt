@@ -57,9 +57,14 @@ class Prefs(context: Context) {
         get() = prefs.getBoolean("no_go_area_on", false)
         set(value) = prefs.edit().putBoolean("no_go_area_on", value).apply()
 
-    var maxAcceptDelayMs: Int
-        get() = prefs.getInt("max_accept_delay_ms", 100)
-        set(value) = prefs.edit().putInt("max_accept_delay_ms", value).apply()
+    // Accept Delay (Long type required)
+    var minAcceptDelayMs: Long
+        get() = prefs.getLong("min_accept_delay_ms", 100L)
+        set(value) = prefs.edit().putLong("min_accept_delay_ms", value).apply()
+
+    var maxAcceptDelayMs: Long
+        get() = prefs.getLong("max_accept_delay_ms", 300L)
+        set(value) = prefs.edit().putLong("max_accept_delay_ms", value).apply()
 
     // Target Apps settings
     fun isAppEnabled(appName: String): Boolean {
