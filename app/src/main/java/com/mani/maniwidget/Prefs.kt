@@ -5,8 +5,9 @@ import android.content.SharedPreferences
 
 class Prefs(context: Context) {
     private val prefs: SharedPreferences =
-        context.getSharedPreferences("mani_widget_prefs", Context.MODE_PRIVATE)
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
+    // --- புதிய Driver Hero Pro அம்சங்கள் ---
     var isAutoAcceptOn: Boolean
         get() = prefs.getBoolean("auto_accept", false)
         set(value) = prefs.edit().putBoolean("auto_accept", value).apply()
@@ -16,8 +17,8 @@ class Prefs(context: Context) {
         set(value) = prefs.edit().putBoolean("night_mode", value).apply()
 
     var minFare: Int
-        get() = prefs.getInt("min_fare", 150)
-        set(value) = prefs.edit().putInt("min_fare", value).apply()
+        get() = prefs.getInt("min_amount", 150)
+        set(value) = prefs.edit().putInt("min_amount", value).apply()
 
     var maxFare: Int
         get() = prefs.getInt("max_fare", 1000)
@@ -32,7 +33,7 @@ class Prefs(context: Context) {
         set(value) = prefs.edit().putFloat("max_pickup_km", value).apply()
 
     var maxDropKm: Float
-        get() = prefs.getFloat("max_drop_km", 50.0f)
+        get() = prefs.edit().putFloat("max_drop_km", 50.0f)
         set(value) = prefs.edit().putFloat("max_drop_km", value).apply()
 
     // Driver Safety (Natural Touch Delay)
@@ -48,4 +49,51 @@ class Prefs(context: Context) {
     var disableAnimations: Boolean
         get() = prefs.getBoolean("disable_animations", true)
         set(value) = prefs.edit().putBoolean("disable_animations", value).apply()
+
+    // --- பழைய கோப்புகளுக்காக (ClickService, FloatService, MainActivity) ---
+    companion object {
+        private const val PREFS_NAME = "mani_widget_prefs"
+
+        private fun sp(context: Context): SharedPreferences =
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+        fun isOn(context: Context): Boolean =
+            sp(context).getBoolean("auto_accept", false)
+
+        fun setOn(context: Context, on: Boolean) {
+            sp(context).edit().putBoolean("auto_accept", on).apply()
+        }
+
+        fun getMinAmount(context: Context): Int =
+            sp(context).getInt("min_amount", 150)
+
+        fun setMinAmount(context: Context, amount: Int) {
+            sp(context).edit().putInt("min_amount", amount).apply()
+        }
+
+        fun getApps(context: Context): Set<String> =
+            sp(context).getStringSet(
+                "apps",
+                setOf(
+                    "com.olacabs.oladriver",
+                    "com.ubercab.driver",
+                    "com.rapido.rider",
+                    "com.redtaxi.driver",
+                    "com.theporter.android.driverapp"
+                )
+            ) ?: emptySet()
+
+        fun setApps(context: Context, apps: Set<String>) {
+            sp(context).edit().putStringSet("apps", apps).apply()
+        }
+
+        fun getButtonWords(context: Context): List<String> {
+            val saved = sp(context).getString("button_words", "Accept,Confirm,OK,Take") ?: "Accept"
+            return saved.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+        }
+
+        fun setButtonWords(context: Context, words: String) {
+            sp(context).edit().putString("button_words", words).apply()
+        }
+    }
 }
