@@ -56,7 +56,7 @@ class ClickService : AccessibilityService() {
         val pkg = root.packageName?.toString() ?: return false
         if (pkg !in apps) return false
 
-        // முதற்கண் Accept பட்டன் உள்ளதா என்று பார்த்தால் மட்டுமே தொடரவும்
+        // Accept பட்டன் உள்ளதா என முதலில் பார்க்கவும்
         val button = findButton(root) ?: return false
 
         val texts = ArrayList<String>()
@@ -69,7 +69,7 @@ class ClickService : AccessibilityService() {
         val seen = texts.take(30).joinToString(" | ")
         val prefs = Prefs(this)
 
-        // 1. Night Mode: ON-ஆக இருந்தால் எல்லா ஃபில்டர்களையும் தவிர்த்து உடனே ஏற்கவும்
+        // 1. Night Mode: ON-ஆக இருந்தால் ஃபில்டர்களைத் தவிர்த்து உடனே ஏற்கவும்
         val amount = findAmount(texts) ?: 0
         if (!prefs.isNightModeOn) {
             if (amount == 0) {
@@ -114,7 +114,21 @@ class ClickService : AccessibilityService() {
         val delayMs = Random.nextLong(prefs.minAcceptDelayMs, prefs.maxAcceptDelayMs + 1)
 
         handler.postDelayed({
-            tapWithGesture(cx, cy, pkg, amount, button, retry = true)
+            // முதலில் Helper (Shell input tap) மூலம் முயற்சி செய்யவும்
+            Thread {
+                val shellOk = HelperUtils.runShellCommand("input tap ${cx.toInt()} ${cy.toInt()}")
+                handler.post {
+                    if (shellOk) {
+                        lastTap = System.currentTimeMillis()
+                        isPendingTap = false
+                        note("$pkg: amount $amount, Helper Shell tap OK at (${cx.toInt()}, ${cy.toInt()})")
+                    } else {
+                        // Shell tap வேலை செய்யவில்லை என்றால் Fallback ஆக Gesture கிளிக் செய்யவும்
+                        note("$pkg: Helper tap failed, trying Gesture")
+                        tapWithGesture(cx, cy, pkg, amount, button, retry = true)
+                    }
+                }
+            }.start()
         }, delayMs)
 
         return true
@@ -136,7 +150,7 @@ class ClickService : AccessibilityService() {
             override fun onCompleted(gestureDescription: GestureDescription?) {
                 lastTap = System.currentTimeMillis()
                 isPendingTap = false
-                note("$pkg: amount $amount, tap OK at (${x.toInt()}, ${y.toInt()})")
+                note("$pkg: amount $amount, Gesture tap OK at (${x.toInt()}, ${y.toInt()})")
             }
 
             override fun onCancelled(gestureDescription: GestureDescription?) {
@@ -145,7 +159,7 @@ class ClickService : AccessibilityService() {
                     if (clicked) {
                         lastTap = System.currentTimeMillis()
                         isPendingTap = false
-                        note("$pkg: amount $amount, gesture cancelled, fallback click true")
+                        note("$pkg: amount $amount, gesture cancelled, ACTION_CLICK true")
                     } else {
                         handler.postDelayed({
                             tapWithGesture(x, y, pkg, amount, fallbackButton, retry = false)
@@ -173,8 +187,6 @@ class ClickService : AccessibilityService() {
         for (i in 0 until node.childCount) collectTexts(node.getChild(i), out)
     }
 
-    // Joins all the text, then finds amounts like ₹120, Rs 120, ₹ 1,250 or 120.50.
-    // Returns the biggest one.
     private fun findAmount(texts: List<String>): Int? {
         val joined = texts.joinToString(" ")
         val rx = Regex("(?:₹|Rs\\.?|INR)\\s*([0-9][0-9,]*(?:\\.[0-9]+)?)")
@@ -186,15 +198,11 @@ class ClickService : AccessibilityService() {
         return best
     }
 
-    // திரையில் உள்ள "1.2 km", "5.0 km" போன்ற தூரங்களைப் பிரித்தெடுத்து
-    // (Pickup km, Drop km) எனத் தரும்.
     private fun findDistances(texts: List<String>): Pair<Double?, Double?> {
         val joined = texts.joinToString(" ")
         val rx = Regex("([0-9]+(?:\\.[0-9]+)?)\\s*km", RegexOption.IGNORE_CASE)
         val matches = rx.findAll(joined).mapNotNull { it.groupValues[1].toDoubleOrNull() }.toList()
-        val pickup = matches.getOrNull(0)
-        val drop = matches.getOrNull(1)
-        return Pair(pickup, drop)
+        return Pair(matches.getOrNull(0), matches.getOrNull(1))
     }
 
     private fun findButton(root: AccessibilityNodeInfo): AccessibilityNodeInfo? {
