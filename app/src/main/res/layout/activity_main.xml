@@ -3,499 +3,359 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#F2F4F7">
+    android:background="#F3F4F6">
 
-    <!-- Top Dark Blue Header -->
+    <!-- Top Header -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:background="#153253"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp"
-        android:paddingTop="18dp"
-        android:paddingBottom="16dp">
+        android:background="#0F172A"
+        android:padding="16dp"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
 
         <LinearLayout
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
+            android:layout_weight="1"
+            android:orientation="vertical">
 
             <TextView
+                android:id="@+id/tvHeaderTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Mani Widget "
+                android:text="Mani Widget"
                 android:textColor="#FFFFFF"
                 android:textSize="20sp"
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/tvModeBadge"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text=" PRO "
-                android:textColor="#153253"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                android:background="#F5C518"
-                android:paddingStart="6dp"
-                android:paddingEnd="6dp"
-                android:paddingTop="2dp"
-                android:paddingBottom="2dp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="  V 1.0"
-                android:textColor="#CBD5E1"
-                android:textSize="12sp" />
+                android:text="Mode: Power"
+                android:textColor="#38BDF8"
+                android:textSize="12sp"
+                android:textStyle="bold" />
         </LinearLayout>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Welcome, Spartan Mani"
-            android:textColor="#FFFFFF"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:layout_marginTop="10dp" />
 
         <TextView
             android:id="@+id/tvDateTime"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="24-Dec-2026"
             android:textColor="#CBD5E1"
-            android:textSize="12sp"
-            android:layout_marginTop="4dp" />
+            android:textSize="12sp" />
     </LinearLayout>
 
-    <!-- Scrollable Content -->
-    <ScrollView
+    <!-- Main Scrollable Content -->
+    <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1"
-        android:fillViewport="true">
+        android:layout_weight="1">
 
-        <LinearLayout
+        <!-- 1. HOME TAB -->
+        <ScrollView
+            android:id="@+id/tabHome"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="14dp">
+            android:layout_height="match_parent"
+            android:padding="14dp"
+            android:visibility="visible">
 
-            <!-- Auto Accept Card -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:background="#FCE8E6"
-                android:padding="16dp"
-                android:layout_marginBottom="14dp">
+                android:orientation="vertical">
 
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="🚀 Auto Accept"
-                        android:textColor="#111827"
-                        android:textSize="18sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvStatus"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Helper status: Ready"
-                        android:textColor="#16A34A"
-                        android:textSize="13sp"
-                        android:textStyle="bold"
-                        android:layout_marginTop="4dp" />
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/tvActiveLabel"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="● Inactive "
-                    android:textColor="#DC2626"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    android:layout_marginEnd="6dp" />
-
-                <Switch
-                    android:id="@+id/switchAutoAccept"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" />
-            </LinearLayout>
-
-            <!-- Filters Card -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:background="#FFFFFF"
-                android:padding="16dp"
-                android:elevation="2dp"
-                android:layout_marginBottom="14dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Filters"
-                    android:textColor="#111827"
-                    android:textSize="16sp"
-                    android:textStyle="bold"
-                    android:layout_marginBottom="12dp" />
-
-                <!-- Min / Max Fare Row -->
+                <!-- Auto Accept Card -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:layout_marginBottom="14dp">
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical"
-                        android:layout_marginEnd="8dp">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Min Fare (₹)"
-                            android:textColor="#6B7280"
-                            android:textSize="12sp" />
-
-                        <EditText
-                            android:id="@+id/etMinFare"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:inputType="number"
-                            android:text="150"
-                            android:textSize="18sp"
-                            android:textStyle="bold"
-                            android:textColor="#111827"
-                            android:padding="10dp" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical"
-                        android:layout_marginStart="8dp">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Max Fare (₹)"
-                            android:textColor="#6B7280"
-                            android:textSize="12sp" />
-
-                        <EditText
-                            android:id="@+id/etMaxFare"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:inputType="number"
-                            android:text="1000"
-                            android:textSize="18sp"
-                            android:textStyle="bold"
-                            android:textColor="#111827"
-                            android:padding="10dp" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <!-- Distance Filter Switch -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
+                    android:background="#FFFFFF"
+                    android:padding="16dp"
                     android:orientation="horizontal"
                     android:gravity="center_vertical"
-                    android:layout_marginBottom="10dp">
+                    android:layout_marginBottom="10dp"
+                    android:elevation="2dp">
 
-                    <TextView
+                    <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Distance Filter"
-                        android:textColor="#111827"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Auto Accept"
+                            android:textSize="18sp"
+                            android:textStyle="bold"
+                            android:textColor="#111827" />
+
+                        <TextView
+                            android:id="@+id/tvActiveLabel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="● Inactive"
+                            android:textColor="#DC2626"
+                            android:textStyle="bold"
+                            android:layout_marginTop="4dp" />
+                    </LinearLayout>
 
                     <Switch
-                        android:id="@+id/switchDistance"
+                        android:id="@+id/switchAutoAccept"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content" />
                 </LinearLayout>
 
-                <!-- Max Pickup / Drop Row -->
+                <!-- Helper Status Card -->
                 <LinearLayout
+                    android:id="@+id/cardHelperStatus"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:background="#EFF6FF"
+                    android:padding="12dp"
                     android:orientation="horizontal"
-                    android:layout_marginBottom="14dp">
+                    android:gravity="center_vertical"
+                    android:layout_marginBottom="12dp">
 
-                    <LinearLayout
+                    <TextView
+                        android:id="@+id/tvStatus"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:orientation="vertical"
-                        android:layout_marginEnd="8dp">
+                        android:text="Helper status: Running"
+                        android:textColor="#1D4ED8"
+                        android:textStyle="bold" />
 
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Max Pickup (km)"
-                            android:textColor="#6B7280"
-                            android:textSize="12sp" />
-
-                        <EditText
-                            android:id="@+id/etMaxPickup"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:inputType="numberDecimal"
-                            android:text="1.0"
-                            android:textSize="16sp"
-                            android:textColor="#111827"
-                            android:padding="10dp" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="0dp"
+                    <TextView
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical"
-                        android:layout_marginStart="8dp">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Max Drop (km)"
-                            android:textColor="#6B7280"
-                            android:textSize="12sp" />
-
-                        <EditText
-                            android:id="@+id/etMaxDrop"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:inputType="numberDecimal"
-                            android:text="50.0"
-                            android:textSize="16sp"
-                            android:textColor="#111827"
-                            android:padding="10dp" />
-                    </LinearLayout>
+                        android:text="Setup >"
+                        android:textColor="#1D4ED8"
+                        android:textStyle="bold" />
                 </LinearLayout>
 
-                <!-- Save Button -->
-                <Button
-                    android:id="@+id/btnSave"
+                <!-- Fare & Distance Filters Card -->
+                <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:text="Save"
-                    android:textColor="#FFFFFF"
-                    android:textSize="16sp"
-                    android:textStyle="bold"
-                    android:backgroundTint="#1D68F6" />
-            </LinearLayout>
-
-            <!-- Night Mode Card -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:background="#121820"
-                android:padding="16dp"
-                android:layout_marginBottom="12dp">
-
-                <LinearLayout
-                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:background="#FFFFFF"
+                    android:padding="16dp"
+                    android:orientation="vertical"
+                    android:layout_marginBottom="12dp"
+                    android:elevation="2dp">
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="🌙 Night Mode"
-                        android:textColor="#FFFFFF"
+                        android:text="Filters"
                         android:textSize="16sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        android:textColor="#111827"
+                        android:layout_marginBottom="8dp" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Bypass filters, accept instantly"
-                        android:textColor="#CBD5E1"
-                        android:textSize="12sp"
-                        android:layout_marginTop="2dp" />
+                        android:orientation="horizontal">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical"
+                            android:layout_marginEnd="6dp">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Min Fare (₹)" android:textSize="12sp" android:textColor="#4B5563" />
+                            <EditText android:id="@+id/etMinFare" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical"
+                            android:layout_marginStart="6dp">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Max Fare (₹)" android:textSize="12sp" android:textColor="#4B5563" />
+                            <EditText android:id="@+id/etMaxFare" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="number" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_marginTop="8dp">
+                        <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Distance Filter" android:textStyle="bold" android:textColor="#111827" />
+                        <Switch android:id="@+id/switchDistance" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:layout_marginTop="4dp">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical"
+                            android:layout_marginEnd="6dp">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Max Pickup (km)" android:textSize="12sp" android:textColor="#4B5563" />
+                            <EditText android:id="@+id/etMaxPickup" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="numberDecimal" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical"
+                            android:layout_marginStart="6dp">
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Max Drop (km)" android:textSize="12sp" android:textColor="#4B5563" />
+                            <EditText android:id="@+id/etMaxDrop" android:layout_width="match_parent" android:layout_height="wrap_content" android:inputType="numberDecimal" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <Button
+                        android:id="@+id/btnSave"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="SAVE"
+                        android:layout_marginTop="12dp"
+                        android:backgroundTint="#16A34A"
+                        android:textColor="#FFFFFF" />
                 </LinearLayout>
 
-                <Switch
-                    android:id="@+id/switchNightMode"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" />
-            </LinearLayout>
+                <!-- Special Filter Cards: Night Mode, Home Area, No Go Area -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="#FFFFFF"
+                    android:padding="14dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginBottom="10dp"
+                    android:elevation="2dp">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Night Mode" android:textSize="15sp" android:textStyle="bold" android:textColor="#111827" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Skip filters and accept rides immediately" android:textSize="12sp" android:textColor="#6B7280" />
+                    </LinearLayout>
+                    <Switch android:id="@+id/switchNightMode" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                </LinearLayout>
 
-            <!-- Home Area Card -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="#FFFFFF"
+                    android:padding="14dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginBottom="10dp"
+                    android:elevation="2dp">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Home Area" android:textSize="15sp" android:textStyle="bold" android:textColor="#111827" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Filter drops heading towards home" android:textSize="12sp" android:textColor="#6B7280" />
+                    </LinearLayout>
+                    <Switch android:id="@+id/switchHomeArea" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="#FFFFFF"
+                    android:padding="14dp"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginBottom="10dp"
+                    android:elevation="2dp">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="No Go Area" android:textSize="15sp" android:textStyle="bold" android:textColor="#111827" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Skip rides in blocked zones" android:textSize="12sp" android:textColor="#6B7280" />
+                    </LinearLayout>
+                    <Switch android:id="@+id/switchNoGoArea" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                </LinearLayout>
+
+            </LinearLayout>
+        </ScrollView>
+
+        <!-- 2. APPS (TARGET APPS) TAB -->
+        <ScrollView
+            android:id="@+id/tabApps"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:padding="14dp"
+            android:visibility="gone">
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:background="#E0F0FF"
-                android:padding="14dp"
-                android:layout_marginBottom="10dp">
+                android:orientation="vertical">
 
+                <!-- Dynamic Target Apps Cards Container -->
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:id="@+id/appsContainer"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:orientation="vertical" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="🏠 Home Area"
-                        android:textColor="#1D68F6"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Drop filters"
-                        android:textColor="#475569"
-                        android:textSize="12sp" />
+                <!-- Device Permissions Status Card -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="#FFFFFF"
+                    android:padding="14dp"
+                    android:orientation="vertical"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginBottom="10dp"
+                    android:elevation="2dp">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Device permissions" android:textSize="15sp" android:textStyle="bold" android:textColor="#111827" />
+                    <TextView android:id="@+id/tvPermStatus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Checking permissions..." android:textSize="13sp" android:textColor="#16A34A" android:layout_marginTop="4dp" />
+                    <Button android:id="@+id/btnAccessibility" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Open Accessibility Settings" android:layout_marginTop="8dp" />
                 </LinearLayout>
 
-                <Switch
-                    android:id="@+id/switchHomeArea"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" />
-            </LinearLayout>
-
-            <!-- No Go Area Card -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:background="#FDECEC"
-                android:padding="14dp"
-                android:layout_marginBottom="14dp">
-
+                <!-- Helper Status Card -->
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="🚫 No Go Area"
-                        android:textColor="#DC2626"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Skip drop filters"
-                        android:textColor="#475569"
-                        android:textSize="12sp" />
+                    android:background="#FFFFFF"
+                    android:padding="14dp"
+                    android:orientation="vertical"
+                    android:elevation="2dp">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Helper status" android:textSize="15sp" android:textStyle="bold" android:textColor="#111827" />
+                    <TextView android:id="@+id/tvHelperAppsStatus" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Helper is running" android:textSize="13sp" android:textColor="#16A34A" android:layout_marginTop="4dp" />
                 </LinearLayout>
-
-                <Switch
-                    android:id="@+id/switchNoGoArea"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" />
             </LinearLayout>
+        </ScrollView>
 
-            <!-- Quick Setup Buttons -->
-            <Button
-                android:id="@+id/btnAccessibility"
-                android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:text="1. Turn On Accessibility Service"
-                android:layout_marginBottom="6dp" />
-
-            <Button
-                android:id="@+id/btnFloatPerm"
-                android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:text="2. Allow Floating Button"
-                android:layout_marginBottom="6dp" />
-
-            <Button
-                android:id="@+id/btnShowFloat"
-                android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:text="3. Show Floating Button"
-                android:layout_marginBottom="6dp" />
-
-            <Button
-                android:id="@+id/btnShowLog"
-                android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:text="4. Show Service Log"
-                android:layout_marginBottom="10dp" />
-
-        </LinearLayout>
-    </ScrollView>
+    </FrameLayout>
 
     <!-- Bottom Navigation Bar -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="58dp"
+        android:background="#0F172A"
         android:orientation="horizontal"
-        android:background="#153253"
         android:gravity="center_vertical">
 
-        <TextView
+        <Button
+            android:id="@+id/navHome"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
+            android:backgroundTint="#1E293B"
             android:text="Home"
             android:textColor="#FFFFFF"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            android:gravity="center" />
+            android:textSize="12sp" />
 
-        <TextView
+        <Button
+            android:id="@+id/navApps"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="match_parent"
             android:layout_weight="1"
+            android:backgroundTint="#0F172A"
             android:text="Apps"
             android:textColor="#94A3B8"
-            android:textSize="12sp"
-            android:gravity="center" />
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Logs"
-            android:textColor="#94A3B8"
-            android:textSize="12sp"
-            android:gravity="center" />
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Features"
-            android:textColor="#94A3B8"
-            android:textSize="12sp"
-            android:gravity="center" />
+            android:textSize="12sp" />
     </LinearLayout>
-
 </LinearLayout>
