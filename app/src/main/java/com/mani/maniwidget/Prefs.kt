@@ -28,9 +28,7 @@ class Prefs(context: Context) {
         get() = prefs.getBoolean("distance_filter", false)
         set(value) = prefs.edit().putBoolean("distance_filter", value).apply()
 
-    var maxPickupKm: Float
-        get() = prefs.getFloat("max_pickup_km", 1.0f)
-        set(value) = prefs.edit().putFloat("max_pickup_km", value).apply()
+
 
         var maxPickupKm: Float
         get() = prefs.getFloat("max_pickup_km", 1.0f)
