@@ -12,11 +12,13 @@ class ClickService : AccessibilityService() {
     private lateinit var filterPrefs: RideFilterPrefs
     private var lastClickTimeMs = 0L
 
+    private val vaigaiPackage = "com.vaigaimeter.vaigaimeterauto"
+
     private val acceptKeywords = listOf(
-        "Accept",
+        "accept",
         "ஏற்றுக்கொள்",
         "confirm",
-        "ACCEPT"
+        "take"
     )
 
     override fun onServiceConnected() {
@@ -28,6 +30,9 @@ class ClickService : AccessibilityService() {
         if (event == null) return
         if (!::filterPrefs.isInitialized) filterPrefs = RideFilterPrefs(this)
         if (!filterPrefs.autoAcceptEnabled) return
+
+        val pkg = event.packageName?.toString() ?: ""
+        if (pkg == vaigaiPackage && !filterPrefs.vaigaiRiderEnabled) return
 
         val now = System.currentTimeMillis()
         if (now - lastClickTimeMs < filterPrefs.acceptCooldownMs) return
