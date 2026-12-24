@@ -30,6 +30,7 @@ data class TargetAppConfig(
 class MainActivity : AppCompatActivity() {
 
     private lateinit var prefs: Prefs
+    private lateinit var filterPrefs: RideFilterPrefs
     private lateinit var tabHome: View
     private lateinit var tabApps: View
     private lateinit var navHome: Button
@@ -40,6 +41,7 @@ class MainActivity : AppCompatActivity() {
         setContentView(R.layout.activity_main)
 
         prefs = Prefs(this)
+        filterPrefs = RideFilterPrefs(this)
 
         findViewById<TextView>(R.id.tvDateTime).text =
             SimpleDateFormat("dd-MMM-yyyy  hh:mm a", Locale.getDefault()).format(Date())
@@ -108,6 +110,7 @@ class MainActivity : AppCompatActivity() {
 
         switchAutoAccept.setOnCheckedChangeListener { _, isChecked ->
             Prefs.setOn(this, isChecked)
+            filterPrefs.autoAcceptEnabled = isChecked
             updateActiveLabel(tvActiveLabel, isChecked)
         }
 
@@ -127,14 +130,18 @@ class MainActivity : AppCompatActivity() {
             val minF = etMinFare.text.toString().toIntOrNull() ?: 150
             val maxF = etMaxFare.text.toString().toIntOrNull() ?: 1000
             val maxP = etMaxPickup.text.toString().toFloatOrNull() ?: 2.0f
-            val maxD = etMaxDrop.text.toString().toFloatOrNull() ?: 15.0f
+            val minD = etMaxDrop.text.toString().toFloatOrNull() ?: 5.0f
 
             prefs.minFare = minF
             prefs.maxFare = maxF
             prefs.isDistanceFilterOn = switchDistance.isChecked
             prefs.maxPickupKm = maxP
-            prefs.maxDropKm = maxD
+            prefs.maxDropKm = minD
             Prefs.setMinAmount(this, minF)
+
+            // Sync with RideFilterPrefs used by ClickService
+            filterPrefs.minFare = minF.toFloat()
+            filterPrefs.minDropKm = minD
 
             Toast.makeText(this, "Filters Saved!", Toast.LENGTH_SHORT).show()
         }
@@ -152,6 +159,7 @@ class MainActivity : AppCompatActivity() {
             TargetAppConfig("Rapido Captain", hasPriority = true, hasExtraFare = true),
             TargetAppConfig("Ola Driver", hasExtraFare = true),
             TargetAppConfig("Uber Driver", hasParcel = true),
+            TargetAppConfig("Vaigai Rider"),
             TargetAppConfig("Porter Driver", hasOverrideHome = true),
             TargetAppConfig("Bharat Taxi"),
             TargetAppConfig("Namma Yatri"),
@@ -183,9 +191,16 @@ class MainActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             })
             headerRow.addView(Switch(this).apply {
-                isChecked = prefs.isAppEnabled(app.name)
+                isChecked = if (app.name == "Vaigai Rider") {
+                    filterPrefs.vaigaiRiderEnabled
+                } else {
+                    prefs.isAppEnabled(app.name)
+                }
                 setOnCheckedChangeListener { _, isChecked ->
                     prefs.setAppEnabled(app.name, isChecked)
+                    if (app.name == "Vaigai Rider") {
+                        filterPrefs.vaigaiRiderEnabled = isChecked
+                    }
                 }
             })
             card.addView(headerRow)
