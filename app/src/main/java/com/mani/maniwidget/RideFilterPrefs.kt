@@ -22,4 +22,8 @@ class RideFilterPrefs(context: Context) {
     var acceptCooldownMs: Long
         get() = prefs.getLong("accept_cooldown_ms", 2500L)
         set(value) = prefs.edit().putLong("accept_cooldown_ms", value).apply()
+
+    var vaigaiRiderEnabled: Boolean
+        get() = prefs.getBoolean("vaigai_rider_enabled", true)
+        set(value) = prefs.edit().putBoolean("vaigai_rider_enabled", value).apply()
 }
