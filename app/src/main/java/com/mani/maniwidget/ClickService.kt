@@ -1,180 +1,123 @@
 package com.mani.maniwidget
 
 import android.accessibilityservice.AccessibilityService
+import android.accessibilityservice.GestureDescription
+import android.graphics.Path
+import android.graphics.Rect
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
-import java.util.regex.Pattern
 
 class ClickService : AccessibilityService() {
 
-    companion object {
-        val log = mutableListOf<String>()
-        private var lastAcceptedTime = 0L
-        private var lastRideSignature = ""
+    private lateinit var filterPrefs: RideFilterPrefs
+    private var lastClickTimeMs = 0L
+
+    private val acceptKeywords = listOf(
+        "Accept",
+        "ஏற்றுக்கொள்",
+        "confirm",
+        "ACCEPT"
+    )
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        filterPrefs = RideFilterPrefs(this)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
-        if (!Prefs.isOn(this)) return
+        if (!::filterPrefs.isInitialized) filterPrefs = RideFilterPrefs(this)
+        if (!filterPrefs.autoAcceptEnabled) return
 
-        val packageName = event.packageName?.toString() ?: return
-        val appName = when {
-            packageName.contains("rapido", ignoreCase = true) -> "Rapido"
-            packageName.contains("ola", ignoreCase = true) -> "Ola"
-            packageName.contains("uber", ignoreCase = true) -> "Uber"
-            packageName.contains("redtaxi", ignoreCase = true) -> "Red Taxi"
-            packageName.contains("porter", ignoreCase = true) -> "Porter"
-            else -> return
-        }
+        val now = System.currentTimeMillis()
+        if (now - lastClickTimeMs < filterPrefs.acceptCooldownMs) return
 
         val root = rootInActiveWindow ?: return
-        val texts = mutableListOf<String>()
-        collectTexts(root, texts)
-        if (texts.isEmpty()) return
+        val fullText = collectAllText(root)
+        if (fullText.isBlank()) return
 
-        val fullText = texts.joinToString("\n")
-        val prefs = Prefs(this)
+        val fare = extractFare(fullText)
+        val dropKm = extractDropKm(fullText)
 
-        // 1. Accept பட்டனைத் தேடுதல்
+        // Filter 1: Minimum Fare check
+        if (fare != null && fare < filterPrefs.minFare) return
+
+        // Filter 2: Minimum Drop KM check (strictly >= minDropKm)
+        if (dropKm != null && dropKm < filterPrefs.minDropKm) return
+
+        // Both filters matched -> find & click Accept button
         val acceptNode = findAcceptButton(root) ?: return
-
-        // 2. Fare (தொகை) மதிப்பை எடுத்தல்
-        val fare = extractFare(fullText) ?: return
-
-        // 3. Pickup & Drop தூரம் (km) மற்றும் முகவரி எடுத்தல்
-        val (pickupKm, dropKm) = extractDistances(texts)
-        val (pickupAddress, dropAddress) = extractAddresses(texts)
-
-        // 4. Filter சரிபார்த்தல்
-        if (fare < prefs.minFare || fare > prefs.maxFare) return
-
-        if (prefs.isDistanceFilterOn) {
-            val pVal = parseKmValue(pickupKm)
-            val dVal = parseKmValue(dropKm)
-            if (pVal != null && pVal > prefs.maxPickupKm) return
-            if (dVal != null && dVal > prefs.maxDropKm) return
-        }
-
-        // ஒரே ரைடை மீண்டும் மீண்டும் பதிவு செய்யாமல் தடுத்தல் (3 வினாடிகள் இடைவெளி)
-        val now = System.currentTimeMillis()
-        val signature = "$appName-$fare-$pickupKm-$dropKm"
-        if (now - lastAcceptedTime < 3000 && signature == lastRideSignature) return
-
-        // 5. Accept பட்டனை க்ளிக் செய்தல்
-        val clicked = acceptNode.performAction(AccessibilityNodeInfo.ACTION_CLICK)
-        if (clicked) {
-            lastAcceptedTime = now
-            lastRideSignature = signature
-
-            log.add(0, "Accepted $appName | ₹$fare | P: $pickupKm | D: $dropKm")
-            if (log.size > 50) log.removeAt(log.lastIndex)
-
-            // 6. RideLog-இல் முழு விவரங்களையும் சேமித்தல்
-            RideLog.addRide(
-                context = this,
-                source = appName,
-                fare = fare,
-                pickupKm = pickupKm,
-                pickupAddress = pickupAddress,
-                dropKm = dropKm,
-                dropAddress = dropAddress
-            )
+        if (clickNodeOrGesture(acceptNode)) {
+            lastClickTimeMs = now
         }
     }
 
     override fun onInterrupt() {
-        // எதுவும் தேவையில்லை
+        // No-op
     }
 
-    private fun collectTexts(node: AccessibilityNodeInfo?, out: MutableList<String>) {
-        if (node == null) return
-        val text = node.text?.toString()?.trim()
-        if (!text.isNullOrEmpty()) {
-            out.add(text)
-        }
-        val desc = node.contentDescription?.toString()?.trim()
-        if (!desc.isNullOrEmpty() && desc != text) {
-            out.add(desc)
-        }
-        for (i in 0 until node.childCount) {
-            collectTexts(node.getChild(i), out)
-        }
-    }
-
-    private fun findAcceptButton(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
-        if (node == null) return null
-        val text = (node.text?.toString() ?: "").trim()
-        val desc = (node.contentDescription?.toString() ?: "").trim()
-        val combined = "$text $desc".lowercase()
-
-        val isAcceptWord = combined.contains("accept") ||
-                combined.contains("confirm") ||
-                combined.contains("take ride") ||
-                combined.contains("go online").not() && combined == "ok"
-
-        if (isAcceptWord && node.isClickable) {
-            return node
-        }
-
-        // பட்டன் நேராக clickable இல்லாமல் அதன் parent clickable ஆக இருந்தால்
-        if (isAcceptWord) {
-            var parent = node.parent
-            while (parent != null) {
-                if (parent.isClickable) return parent
-                parent = parent.parent
+    private fun collectAllText(node: AccessibilityNodeInfo): String {
+        val sb = StringBuilder()
+        fun traverse(n: AccessibilityNodeInfo?) {
+            if (n == null) return
+            n.text?.let { if (it.isNotBlank()) sb.append(it).append(" ") }
+            n.contentDescription?.let { if (it.isNotBlank()) sb.append(it).append(" ") }
+            for (i in 0 until n.childCount) {
+                traverse(n.getChild(i))
             }
         }
-
-        for (i in 0 until node.childCount) {
-            val found = findAcceptButton(node.getChild(i))
-            if (found != null) return found
-        }
-        return null
+        traverse(node)
+        return sb.toString()
     }
 
-    private fun extractFare(text: String): Int? {
-        val pattern = Pattern.compile("(?:₹|rs\\.?|inr)\\s*([0-9]{2,5})", Pattern.CASE_INSENSITIVE)
-        val matcher = pattern.matcher(text)
-        if (matcher.find()) {
-            return matcher.group(1)?.toIntOrNull()
-        }
-        return null
+    private fun extractFare(text: String): Float? {
+        val regex = Regex("""(?:₹|Rs\.?|INR)\s*([0-9]+(?:\.[0-9]+)?)""", RegexOption.IGNORE_CASE)
+        val matches = regex.findAll(text).mapNotNull { it.groupValues[1].toFloatOrNull() }.toList()
+        return matches.maxOrNull()
     }
 
-    private fun extractDistances(texts: List<String>): Pair<String, String> {
-        val kmPattern = Pattern.compile("([0-9]+(?:\\.[0-9]+)?)\\s*km", Pattern.CASE_INSENSITIVE)
-        val found = mutableListOf<String>()
-        for (t in texts) {
-            val m = kmPattern.matcher(t)
-            while (m.find()) {
-                val valStr = "${m.group(1)} km"
-                if (!found.contains(valStr)) {
-                    found.add(valStr)
-                }
+    private fun extractDropKm(text: String): Float? {
+        val regex = Regex("""([0-9]+(?:\.[0-9]+)?)\s*(?:km|kms|கிலோமீட்டர்|கி\.மீ)""", RegexOption.IGNORE_CASE)
+        val matches = regex.findAll(text).mapNotNull { it.groupValues[1].toFloatOrNull() }.toList()
+        return matches.maxOrNull()
+    }
+
+    private fun findAcceptButton(root: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+        fun search(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
+            if (node == null) return null
+            val txt = (node.text?.toString() ?: "").lowercase()
+            val desc = (node.contentDescription?.toString() ?: "").lowercase()
+            if (acceptKeywords.any { txt.contains(it) || desc.contains(it) }) {
+                return node
             }
+            for (i in 0 until node.childCount) {
+                val found = search(node.getChild(i))
+                if (found != null) return found
+            }
+            return null
         }
-        val pickup = found.getOrNull(0) ?: "-"
-        val drop = found.getOrNull(1) ?: "-"
-        return Pair(pickup, drop)
+        return search(root)
     }
 
-    private fun extractAddresses(texts: List<String>): Pair<String, String> {
-        // நீளமான முகவரிகளை மட்டும் வடிகட்டி எடுத்தல் (20 எழுத்துகளுக்கு மேல் உள்ளவை)
-        val candidates = texts.filter { t ->
-            t.length >= 20 &&
-                    !t.contains("accept", ignoreCase = true) &&
-                    !t.contains("decline", ignoreCase = true) &&
-                    !t.contains("reject", ignoreCase = true) &&
-                    !t.contains("auto", ignoreCase = true) &&
-                    !t.contains("seconds", ignoreCase = true)
-        }.distinct()
+    private fun clickNodeOrGesture(node: AccessibilityNodeInfo): Boolean {
+        var current: AccessibilityNodeInfo? = node
+        while (current != null) {
+            if (current.isClickable && current.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+                return true
+            }
+            current = current.parent
+        }
 
-        val pickupAddr = candidates.getOrNull(0) ?: "-"
-        val dropAddr = candidates.getOrNull(1) ?: "-"
-        return Pair(pickupAddr, dropAddr)
-    }
+        val rect = Rect()
+        node.getBoundsInScreen(rect)
+        if (rect.isEmpty) return false
 
-    private fun parseKmValue(kmStr: String): Float? {
-        return kmStr.replace("km", "", ignoreCase = true).trim().toFloatOrNull()
+        val x = rect.exactCenterX()
+        val y = rect.exactCenterY()
+        val path = Path().apply { moveTo(x, y) }
+        val gesture = GestureDescription.Builder()
+            .addStroke(GestureDescription.StrokeDescription(path, 0L, 60L))
+            .build()
+        return dispatchGesture(gesture, null, null)
     }
 }
