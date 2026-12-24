@@ -1,4 +1,5 @@
 package com.mani.maniwidget
+
 import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.GestureDescription
 import android.graphics.Path
@@ -7,21 +8,9 @@ import android.os.Handler
 import android.os.Looper
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import kotlin.random.Random
 
 class ClickService : AccessibilityService() {
-private fun shouldAcceptRide(fare: Int, pickupKm: Double, dropKm: Double, prefs: Prefs): Boolean {
-    // Night Mode ON-ஆக இருந்தால் எல்லா ஃபில்டர்களையும் தவிர்த்து உடனே ஏற்கவும்
-    if (prefs.isNightModeOn) return true
-
-    // Min / Max Fare சரிபார்ப்பு
-    if (fare < prefs.minFare || fare > prefs.maxFare) return false
-
-    // Distance Filter சரிபார்ப்பு
-    if (prefs.isDistanceFilterOn) {
-        if (pickupKm > prefs.maxPickupKm || dropKm > prefs.maxDropKm) return false
-    }
-    return true
-}
 
     companion object {
         val log = ArrayList<String>()
@@ -65,8 +54,8 @@ private fun shouldAcceptRide(fare: Int, pickupKm: Double, dropKm: Double, prefs:
 
     private fun handle(root: AccessibilityNodeInfo, apps: Set<String>, now: Long): Boolean {
         val pkg = root.packageName?.toString() ?: return false
-   if (pkg !in apps) return false
-        
+        if (pkg !in apps) return false
+
         // முதற்கண் Accept பட்டன் உள்ளதா என்று பார்த்தால் மட்டுமே தொடரவும்
         val button = findButton(root) ?: return false
 
@@ -78,14 +67,34 @@ private fun shouldAcceptRide(fare: Int, pickupKm: Double, dropKm: Double, prefs:
         }
 
         val seen = texts.take(30).joinToString(" | ")
-        val amount = findAmount(texts)
-        if (amount == null) {
-            note("$pkg: no amount found. Saw: $seen")
-            return false
-        }
-        if (amount < Prefs.getMinAmount(this)) {
-            note("$pkg: amount $amount below minimum. Saw: $seen")
-            return false
+        val prefs = Prefs(this)
+
+        // 1. Night Mode: ON-ஆக இருந்தால் எல்லா ஃபில்டர்களையும் தவிர்த்து உடனே ஏற்கவும்
+        val amount = findAmount(texts) ?: 0
+        if (!prefs.isNightModeOn) {
+            if (amount == 0) {
+                note("$pkg: no amount found. Saw: $seen")
+                return false
+            }
+
+            // 2. Min & Max Fare சரிபார்ப்பு
+            if (amount < prefs.minFare || amount > prefs.maxFare) {
+                note("$pkg: amount $amount out of range (${prefs.minFare}-${prefs.maxFare})")
+                return false
+            }
+
+            // 3. Distance Filter சரிபார்ப்பு (ON-ஆக இருந்தால் மட்டும்)
+            if (prefs.isDistanceFilterOn) {
+                val (pickupKm, dropKm) = findDistances(texts)
+                if (pickupKm != null && pickupKm > prefs.maxPickupKm) {
+                    note("$pkg: pickup ${pickupKm}km > max ${prefs.maxPickupKm}km")
+                    return false
+                }
+                if (dropKm != null && dropKm > prefs.maxDropKm) {
+                    note("$pkg: drop ${dropKm}km > max ${prefs.maxDropKm}km")
+                    return false
+                }
+            }
         }
 
         val rect = Rect()
@@ -96,13 +105,17 @@ private fun shouldAcceptRide(fare: Int, pickupKm: Double, dropKm: Double, prefs:
         }
 
         isPendingTap = true
-        val cx = rect.exactCenterX()
-        val cy = rect.exactCenterY()
 
-        // 300ms காத்திருந்து Ola மற்றும் பிற Overlay-க்களுக்கு Gesture கிளிக் செய்யவும்
+        // 4. Natural Touch: சிறிய x, y மாற்றம் (±5 px) மற்றும் random delay
+        val jitterX = Random.nextInt(-5, 6)
+        val jitterY = Random.nextInt(-5, 6)
+        val cx = rect.exactCenterX() + jitterX
+        val cy = rect.exactCenterY() + jitterY
+        val delayMs = Random.nextLong(prefs.minAcceptDelayMs, prefs.maxAcceptDelayMs + 1)
+
         handler.postDelayed({
             tapWithGesture(cx, cy, pkg, amount, button, retry = true)
-        }, 300)
+        }, delayMs)
 
         return true
     }
@@ -116,7 +129,7 @@ private fun shouldAcceptRide(fare: Int, pickupKm: Double, dropKm: Double, prefs:
         retry: Boolean
     ) {
         val path = Path().apply { moveTo(x, y) }
-        val stroke = GestureDescription.StrokeDescription(path, 0, 120)
+        val stroke = GestureDescription.StrokeDescription(path, 0, Random.nextLong(90, 140))
         val gesture = GestureDescription.Builder().addStroke(stroke).build()
 
         val dispatched = dispatchGesture(gesture, object : GestureResultCallback() {
@@ -171,6 +184,17 @@ private fun shouldAcceptRide(fare: Int, pickupKm: Double, dropKm: Double, prefs:
             if (best == null || v > best) best = v
         }
         return best
+    }
+
+    // திரையில் உள்ள "1.2 km", "5.0 km" போன்ற தூரங்களைப் பிரித்தெடுத்து
+    // (Pickup km, Drop km) எனத் தரும்.
+    private fun findDistances(texts: List<String>): Pair<Double?, Double?> {
+        val joined = texts.joinToString(" ")
+        val rx = Regex("([0-9]+(?:\\.[0-9]+)?)\\s*km", RegexOption.IGNORE_CASE)
+        val matches = rx.findAll(joined).mapNotNull { it.groupValues[1].toDoubleOrNull() }.toList()
+        val pickup = matches.getOrNull(0)
+        val drop = matches.getOrNull(1)
+        return Pair(pickup, drop)
     }
 
     private fun findButton(root: AccessibilityNodeInfo): AccessibilityNodeInfo? {
