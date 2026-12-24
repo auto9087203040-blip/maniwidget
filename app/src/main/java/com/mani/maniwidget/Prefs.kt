@@ -32,9 +32,14 @@ class Prefs(context: Context) {
         get() = prefs.getFloat("max_pickup_km", 1.0f)
         set(value) = prefs.edit().putFloat("max_pickup_km", value).apply()
 
+        var maxPickupKm: Float
+        get() = prefs.getFloat("max_pickup_km", 1.0f)
+        set(value) = prefs.edit().putFloat("max_pickup_km", value).apply()
+
     var maxDropKm: Float
-        get() = prefs.edit().putFloat("max_drop_km", 50.0f)
+        get() = prefs.getFloat("max_drop_km", 50.0f)
         set(value) = prefs.edit().putFloat("max_drop_km", value).apply()
+        
 
     // Driver Safety (Natural Touch Delay)
     var minAcceptDelayMs: Long
