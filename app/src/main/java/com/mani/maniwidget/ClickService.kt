@@ -9,6 +9,19 @@ import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 
 class ClickService : AccessibilityService() {
+private fun shouldAcceptRide(fare: Int, pickupKm: Double, dropKm: Double, prefs: Prefs): Boolean {
+    // Night Mode ON-ஆக இருந்தால் எல்லா ஃபில்டர்களையும் தவிர்த்து உடனே ஏற்கவும்
+    if (prefs.isNightModeOn) return true
+
+    // Min / Max Fare சரிபார்ப்பு
+    if (fare < prefs.minFare || fare > prefs.maxFare) return false
+
+    // Distance Filter சரிபார்ப்பு
+    if (prefs.isDistanceFilterOn) {
+        if (pickupKm > prefs.maxPickupKm || dropKm > prefs.maxDropKm) return false
+    }
+    return true
+}
 
     companion object {
         val log = ArrayList<String>()
