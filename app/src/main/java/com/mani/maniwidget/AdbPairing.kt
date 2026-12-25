@@ -9,10 +9,14 @@ import android.net.nsd.NsdServiceInfo
 import android.os.Build
 import android.os.IBinder
 import io.github.muntashirakon.adb.AbsAdbConnectionManager
+import org.bouncycastle.asn1.DERNull
+import org.bouncycastle.asn1.pkcs.PKCSObjectIdentifiers
 import org.bouncycastle.asn1.x500.X500Name
-import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter
-import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder
-import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder
+import org.bouncycastle.asn1.x509.AlgorithmIdentifier
+import org.bouncycastle.asn1.x509.SubjectPublicKeyInfo
+import org.bouncycastle.cert.X509v3CertificateBuilder
+import org.bouncycastle.operator.ContentSigner
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.math.BigInteger
 import java.net.NetworkInterface
@@ -42,13 +46,26 @@ class AdbManager private constructor(context: Context) : AbsAdbConnectionManager
             val pair = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
             val name = X500Name("CN=ManiWidget")
             val now = System.currentTimeMillis()
-            val builder = JcaX509v3CertificateBuilder(
+            val builder = X509v3CertificateBuilder(
                 name, BigInteger.valueOf(now), Date(now - 86_400_000L),
-                Date(now + 3650L * 86_400_000L), name, pair.public
+                Date(now + 3650L * 86_400_000L), name,
+                SubjectPublicKeyInfo.getInstance(pair.public.encoded)
             )
-            val signer = JcaContentSignerBuilder("SHA256withRSA").build(pair.private)
+            // Sign with Android's own Signature class
+            val signer = object : ContentSigner {
+                private val data = ByteArrayOutputStream()
+                override fun getAlgorithmIdentifier() =
+                    AlgorithmIdentifier(PKCSObjectIdentifiers.sha256WithRSAEncryption, DERNull.INSTANCE)
+                override fun getOutputStream() = data
+                override fun getSignature(): ByteArray = Signature.getInstance("SHA256withRSA").run {
+                    initSign(pair.private)
+                    update(data.toByteArray())
+                    sign()
+                }
+            }
             key = pair.private
-            cert = JcaX509CertificateConverter().getCertificate(builder.build(signer))
+            cert = CertificateFactory.getInstance("X.509")
+                .generateCertificate(builder.build(signer).encoded.inputStream())
             keyFile.writeBytes(key.encoded)
             certFile.writeBytes(cert.encoded)
         }
@@ -104,7 +121,7 @@ class PairingService : Service() {
                         .putBoolean("helper_ready", true).apply()
                     finish("Paired successfully")
                 } catch (e: Throwable) {
-                    show("Failed: ${e.message}. Enter the new code", true)
+                    show("Failed: ${e.javaClass.simpleName}: ${e.message}", true)
                 }
             }
         }
@@ -142,6 +159,7 @@ class PairingService : Service() {
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle("Mani Widget pairing")
             .setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text))
         if (input) {
             val mutable = if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0
             val reply = PendingIntent.getService(
