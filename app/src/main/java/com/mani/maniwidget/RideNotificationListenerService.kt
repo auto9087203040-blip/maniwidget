@@ -23,7 +23,8 @@ class RideNotificationListenerService : NotificationListenerService() {
         val isNewRide = combinedText.contains("trip") ||
                 combinedText.contains("ride") ||
                 combinedText.contains("booking") ||
-                combinedText.contains("otp")
+                combinedText.contains("otp") ||
+                combinedText.contains("ஏற்றுக்கொள்")
 
         if (isNewRide) {
             sbn.notification.contentIntent?.send()
@@ -34,6 +35,7 @@ class RideNotificationListenerService : NotificationListenerService() {
         return pkg.contains("olacabs") ||
                 pkg.contains("rapido") ||
                 pkg.contains("uber") ||
-                pkg.contains("redtaxi")
+                pkg.contains("redtaxi") ||
+                pkg.contains("vaigaimeter")
     }
 }
