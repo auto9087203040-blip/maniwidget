@@ -10,34 +10,51 @@ import android.view.accessibility.AccessibilityNodeInfo
 class ClickService : AccessibilityService() {
 
     private lateinit var filterPrefs: RideFilterPrefs
+    private lateinit var appPrefs: Prefs
     private var lastClickTimeMs = 0L
+
+    // Package name -> app name used in the Apps tab
+    private val targetApps = mapOf(
+        "com.rapido.rider" to "Rapido Captain",
+        "com.olacabs.oladriver" to "Ola Driver",
+        "com.ind.redtaxi.driverapp" to "Red Taxi",
+        "com.vaigaimeter.vaigaimeterauto" to "Vaigai Rider"
+    )
 
     private val vaigaiPackage = "com.vaigaimeter.vaigaimeterauto"
 
-    private val acceptKeywords = listOf(
-        "accept",
-        "ஏற்றுக்கொள்",
-        "confirm",
-        "take"
-    )
+    // Matches "accept", "ACCEPT" and "Accept" because text is lowercased first
+    private val englishAccept = Regex("^accept\\b")
+    private val tamilAccept = "ஏற்றுக்கொள்"
 
     override fun onServiceConnected() {
         super.onServiceConnected()
         filterPrefs = RideFilterPrefs(this)
+        appPrefs = Prefs(this)
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
         if (!::filterPrefs.isInitialized) filterPrefs = RideFilterPrefs(this)
+        if (!::appPrefs.isInitialized) appPrefs = Prefs(this)
         if (!filterPrefs.autoAcceptEnabled) return
 
-        val pkg = event.packageName?.toString() ?: ""
-        if (pkg == vaigaiPackage && !filterPrefs.vaigaiRiderEnabled) return
+        // Work only in the listed ride apps
+        val pkg = event.packageName?.toString() ?: return
+        val appName = targetApps[pkg] ?: return
+        if (pkg == vaigaiPackage) {
+            if (!filterPrefs.vaigaiRiderEnabled) return
+        } else if (!appPrefs.isAppEnabled(appName)) {
+            return
+        }
 
         val now = System.currentTimeMillis()
         if (now - lastClickTimeMs < filterPrefs.acceptCooldownMs) return
 
         val root = rootInActiveWindow ?: return
+        // The window on screen must belong to the same ride app
+        if (root.packageName?.toString() != pkg) return
+
         val fullText = collectAllText(root)
         if (fullText.isBlank()) return
 
@@ -47,10 +64,9 @@ class ClickService : AccessibilityService() {
         // Filter 1: Minimum Fare check
         if (fare != null && fare < filterPrefs.minFare) return
 
-        // Filter 2: Minimum Drop KM check (strictly >= minDropKm)
+        // Filter 2: Minimum Drop KM check
         if (dropKm != null && dropKm < filterPrefs.minDropKm) return
 
-        // Both filters matched -> find & click Accept button
         val acceptNode = findAcceptButton(root) ?: return
         if (clickNodeOrGesture(acceptNode)) {
             lastClickTimeMs = now
@@ -87,12 +103,18 @@ class ClickService : AccessibilityService() {
         return matches.maxOrNull()
     }
 
+    private fun isAcceptText(raw: CharSequence?): Boolean {
+        val t = raw?.toString()?.trim()?.lowercase() ?: return false
+        if (t.isEmpty()) return false
+        return englishAccept.containsMatchIn(t) || t.contains(tamilAccept)
+    }
+
     private fun findAcceptButton(root: AccessibilityNodeInfo): AccessibilityNodeInfo? {
         fun search(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
             if (node == null) return null
-            val txt = (node.text?.toString() ?: "").lowercase()
-            val desc = (node.contentDescription?.toString() ?: "").lowercase()
-            if (acceptKeywords.any { txt.contains(it) || desc.contains(it) }) {
+            if (node.isVisibleToUser &&
+                (isAcceptText(node.text) || isAcceptText(node.contentDescription))
+            ) {
                 return node
             }
             for (i in 0 until node.childCount) {
@@ -117,9 +139,7 @@ class ClickService : AccessibilityService() {
         node.getBoundsInScreen(rect)
         if (rect.isEmpty) return false
 
-        val x = rect.exactCenterX()
-        val y = rect.exactCenterY()
-        val path = Path().apply { moveTo(x, y) }
+        val path = Path().apply { moveTo(rect.exactCenterX(), rect.exactCenterY()) }
         val gesture = GestureDescription.Builder()
             .addStroke(GestureDescription.StrokeDescription(path, 0L, 60L))
             .build()
