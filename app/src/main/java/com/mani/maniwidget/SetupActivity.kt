@@ -1,10 +1,13 @@
 package com.mani.maniwidget
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
@@ -126,10 +129,8 @@ class SetupActivity : AppCompatActivity() {
                 "Allow notifications so the 6-digit pairing code can be read.",
                 "Notifications"
             ) {
-                val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                    putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
-                }
-                safeStartActivity(intent)
+                if (needsNotificationPermission()) askNotificationPermission()
+                else openNotificationSettings()
             },
             SetupStepItem(
                 8,
@@ -145,7 +146,7 @@ class SetupActivity : AppCompatActivity() {
                 "Open Wireless debugging → 'Pair device with pairing code'.",
                 "Pair Now"
             ) {
-                safeStartActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
+                startPairing()
             },
             SetupStepItem(
                 10,
@@ -239,6 +240,36 @@ class SetupActivity : AppCompatActivity() {
             btnMarkReadyRestart.text = "Mark Helper Ready"
             btnMarkReadyRestart.setBackgroundColor(Color.parseColor("#16A34A"))
         }
+    }
+
+    private fun needsNotificationPermission() =
+        Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+
+    private fun askNotificationPermission() =
+        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 10)
+
+    private fun openNotificationSettings() {
+        safeStartActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+            putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+        })
+    }
+
+    private fun startPairing() {
+        if (Build.VERSION.SDK_INT < 30) {
+            Toast.makeText(this, "Wireless pairing needs Android 11 or newer.", Toast.LENGTH_LONG).show()
+        } else if (needsNotificationPermission()) {
+            askNotificationPermission()
+        } else {
+            startForegroundService(Intent(this, PairingService::class.java))
+            safeStartActivity(Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS))
+        }
+    }
+
+    override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, results: IntArray) {
+        super.onRequestPermissionsResult(code, permissions, results)
+        // Denied earlier: Android shows no popup, so open the settings page
+        if (code == 10 && results.firstOrNull() == PackageManager.PERMISSION_DENIED) openNotificationSettings()
     }
 
     private fun safeStartActivity(intent: Intent) {
