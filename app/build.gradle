@@ -22,9 +22,27 @@ android {
     kotlinOptions {
         jvmTarget = '17'
     }
+
+    packagingOptions {
+        resources {
+            excludes += [
+                'META-INF/INDEX.LIST',
+                'META-INF/io.netty.versions.properties',
+                'META-INF/DEPENDENCIES'
+            ]
+        }
+    }
 }
 
 dependencies {
     implementation 'androidx.core:core-ktx:1.13.1'
     implementation 'androidx.appcompat:appcompat:1.7.0'
+
+    // Background threads (ANR / Close app பிழை வராமல் இருக்க)
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3'
+
+    // Built-in Wireless ADB & Encryption Libraries
+    implementation 'com.github.MuntashirAkon:libadb-android:3.1.0'
+    implementation 'org.conscrypt:conscrypt-android:2.5.2'
+    implementation 'com.github.MuntashirAkon:spake2-java:1.0.0'
 }
